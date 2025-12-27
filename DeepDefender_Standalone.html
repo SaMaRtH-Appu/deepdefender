@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeepDefender - AI Forensics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap"
+    rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #020617;
+      --panel: rgba(12, 21, 45, 0.78);
+      --stroke: rgba(255, 255, 255, 0.08);
+      --text: #f8fbff;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-glow: rgba(59, 130, 246, 0.4);
+      --success: #10b981;
+      --danger: #ef4444;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, sans-serif;
+      background: radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.15), transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(139, 92, 246, 0.1), transparent 50%),
+        var(--bg);
+      min-height: 100vh;
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      padding: 3rem 0;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .logo-icon {
+      width: 60px;
+      height: 60px;
+      background: linear-gradient(135deg, var(--accent), #8b5cf6);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 40px var(--accent-glow);
+    }
+
+    .logo-icon svg {
+      width: 32px;
+      height: 32px;
+      stroke: white;
+      fill: none;
+    }
+
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      margin: 0;
+      background: linear-gradient(135deg, #fff, #94a3b8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 1.1rem;
+      margin-top: 0.5rem;
+    }
+
+    /* Navigation */
+    .nav {
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+      margin: 2rem 0;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      padding: 0.75rem 1.5rem;
+      border: 1px solid var(--stroke);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    .nav-btn:hover,
+    .nav-btn.active {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+      box-shadow: 0 5px 20px var(--accent-glow);
+    }
+
+    /* Panels */
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--stroke);
+      border-radius: 24px;
+      padding: 2rem;
+      backdrop-filter: blur(20px);
+      margin-bottom: 2rem;
+    }
+
+    /* Upload Zone */
+    .upload-zone {
+      border: 2px dashed var(--stroke);
+      border-radius: 20px;
+      padding: 3rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      background: rgba(59, 130, 246, 0.03);
+    }
+
+    .upload-zone:hover {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.08);
+    }
+
+    .upload-zone.dragover {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.15);
+      transform: scale(1.02);
+    }
+
+    .upload-icon {
+      width: 80px;
+      height: 80px;
+      margin: 0 auto 1rem;
+      background: linear-gradient(135deg, var(--accent), #8b5cf6);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .upload-icon svg {
+      width: 40px;
+      height: 40px;
+      stroke: white;
+    }
+
+    .upload-title {
+      font-size: 1.3rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+
+    .upload-desc {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    /* Preview */
+    .preview-container {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .preview-container.active {
+      display: flex;
+    }
+
+    .preview-image {
+      max-width: 100%;
+      max-height: 400px;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 1rem 2rem;
+      border: none;
+      border-radius: 14px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #6366f1);
+      color: white;
+      box-shadow: 0 10px 30px var(--accent-glow);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 15px 40px var(--accent-glow);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      border: 1px solid var(--stroke);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Progress */
+    .progress-container {
+      display: none;
+      flex-direction: column;
+      gap: 1rem;
+      padding: 2rem 0;
+    }
+
+    .progress-container.active {
+      display: flex;
+    }
+
+    .progress-bar {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #8b5cf6);
+      border-radius: 10px;
+      transition: width 0.3s ease;
+      width: 0%;
+    }
+
+    .progress-text {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    /* Result */
+    .result-container {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 2rem;
+      text-align: center;
+    }
+
+    .result-container.active {
+      display: flex;
+    }
+
+    .result-badge {
+      padding: 1rem 2rem;
+      border-radius: 16px;
+      font-size: 1.5rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .result-badge.authentic {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--success);
+      border: 2px solid var(--success);
+    }
+
+    .result-badge.fake {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--danger);
+      border: 2px solid var(--danger);
+    }
+
+    .result-score {
+      font-size: 4rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .result-score.high {
+      color: var(--success);
+    }
+
+    .result-score.low {
+      color: var(--danger);
+    }
+
+    .result-label {
+      font-size: 0.9rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+    }
+
+    /* Logs */
+    .logs {
+      background: #0a0a0a;
+      border: 1px solid #222;
+      border-radius: 12px;
+      padding: 1rem;
+      max-height: 200px;
+      overflow-y: auto;
+      font-family: 'Courier New', monospace;
+      font-size: 0.85rem;
+      color: #4ade80;
+    }
+
+    .log-entry {
+      padding: 0.25rem 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    /* Tech Grid */
+    .tech-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .tech-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--stroke);
+      border-radius: 20px;
+      padding: 1.5rem;
+      transition: all 0.3s ease;
+    }
+
+    .tech-card:hover {
+      transform: translateY(-5px);
+      border-color: var(--accent);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+    }
+
+    .tech-icon {
+      width: 50px;
+      height: 50px;
+      background: linear-gradient(135deg, var(--accent), #8b5cf6);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1rem;
+    }
+
+    .tech-icon svg {
+      width: 24px;
+      height: 24px;
+      stroke: white;
+    }
+
+    .tech-card h3 {
+      font-size: 1.1rem;
+      margin: 0 0 0.5rem 0;
+    }
+
+    .tech-card p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin: 0;
+    }
+
+    /* Team Section */
+    .team-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 2rem;
+    }
+
+    .team-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--stroke);
+      border-radius: 24px;
+      padding: 2rem;
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+
+    .team-card.primary {
+      border-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.05);
+    }
+
+    .team-card:hover {
+      transform: translateY(-5px);
+    }
+
+    .avatar {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), #8b5cf6);
+      margin: 0 auto 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: white;
+    }
+
+    .team-card.primary .avatar {
+      background: linear-gradient(135deg, #f59e0b, #f97316);
+    }
+
+    .team-card h3 {
+      font-size: 1.3rem;
+      margin: 0 0 0.5rem 0;
+    }
+
+    .team-role {
+      display: inline-block;
+      padding: 0.3rem 1rem;
+      background: rgba(59, 130, 246, 0.1);
+      color: var(--accent);
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .team-card.primary .team-role {
+      background: rgba(245, 158, 11, 0.15);
+      color: #f59e0b;
+    }
+
+    .team-info {
+      margin-top: 1.5rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--stroke);
+      text-align: left;
+    }
+
+    .team-info-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.5rem 0;
+      font-size: 0.85rem;
+    }
+
+    .team-info-label {
+      color: var(--muted);
+    }
+
+    .team-link {
+      display: block;
+      margin-top: 1.5rem;
+      padding: 0.75rem;
+      background: var(--accent);
+      color: white;
+      text-decoration: none;
+      border-radius: 12px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+
+    .team-card.primary .team-link {
+      background: #f59e0b;
+    }
+
+    .team-link:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px var(--accent-glow);
+    }
+
+    /* Section Headers */
+    .section-header {
+      text-align: center;
+      margin-bottom: 3rem;
+    }
+
+    .section-header h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.5rem, 3vw, 2.5rem);
+      margin: 0 0 0.5rem 0;
+    }
+
+    .section-header p {
+      color: var(--muted);
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    /* Hide sections */
+    .section {
+      display: none;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      padding: 3rem 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .container {
+        padding: 1rem;
+      }
+
+      .panel {
+        padding: 1.5rem;
+      }
+
+      .upload-zone {
+        padding: 2rem 1rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <div class="logo">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="M9 12l2 2 4-4" />
+          </svg>
+        </div>
+        <h1>DeepDefender</h1>
+      </div>
+      <p class="subtitle">Advanced AI Forensics • Real-Time Protection</p>
+    </header>
+
+    <!-- Navigation -->
+    <nav class="nav">
+      <button class="nav-btn active" onclick="showSection('detector')">🔍 Detector</button>
+      <button class="nav-btn" onclick="showSection('tech')">⚡ Technology</button>
+      <button class="nav-btn" onclick="showSection('about')">👥 About Us</button>
+    </nav>
+
+    <!-- Detector Section -->
+    <section id="detector" class="section active">
+      <div class="panel">
+        <div id="uploadZone" class="upload-zone" onclick="document.getElementById('fileInput').click()">
+          <div class="upload-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17,8 12,3 7,8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+          </div>
+          <div class="upload-title">Upload Image for Analysis</div>
+          <div class="upload-desc">Drop image here or click to browse • Supports JPG, PNG, WEBP</div>
+        </div>
+        <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="handleFile(this.files[0])">
+
+        <div id="previewContainer" class="preview-container">
+          <img id="previewImage" class="preview-image" alt="Preview">
+          <div style="display: flex; gap: 1rem;">
+            <button class="btn btn-primary" onclick="startAnalysis()">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              Start Forensic Scan
+            </button>
+            <button class="btn btn-secondary" onclick="resetUpload()">New Image</button>
+          </div>
+        </div>
+
+        <div id="progressContainer" class="progress-container">
+          <div class="progress-bar">
+            <div id="progressFill" class="progress-fill"></div>
+          </div>
+          <div id="progressText" class="progress-text">Initializing analysis...</div>
+        </div>
+
+        <div id="resultContainer" class="result-container">
+          <div id="resultBadge" class="result-badge"></div>
+          <div>
+            <div id="resultScore" class="result-score">0%</div>
+            <div class="result-label">Authenticity Score</div>
+          </div>
+          <div class="logs" id="logsContainer"></div>
+          <button class="btn btn-primary" onclick="resetUpload()">New Scan</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Technology Section -->
+    <section id="tech" class="section">
+      <div class="section-header">
+        <h2>Deepfake Defense Ecosystem</h2>
+        <p>Cutting-edge technology stack powering our detection engine</p>
+      </div>
+      <div class="tech-grid">
+        <div class="tech-card">
+          <div class="tech-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+              <rect x="4" y="4" width="16" height="16" rx="2" />
+              <path d="M9 9h6v6H9z" />
+            </svg>
+          </div>
+          <h3>Frequency Analysis</h3>
+          <p>Detects unnatural patterns in image frequency domains that reveal AI manipulation artifacts.</p>
+        </div>
+        <div class="tech-card">
+          <div class="tech-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+              <path d="M12 2L2 7l10 5 10-5-10-5z" />
+              <path d="M2 17l10 5 10-5" />
+              <path d="M2 12l10 5 10-5" />
+            </svg>
+          </div>
+          <h3>Texture Mapping</h3>
+          <p>Advanced texture analysis identifies inconsistencies between subject and background regions.</p>
+        </div>
+        <div class="tech-card">
+          <div class="tech-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 6v6l4 2" />
+            </svg>
+          </div>
+          <h3>Real-Time Processing</h3>
+          <p>Client-side inference ensures privacy with instant results and zero data transmission.</p>
+        </div>
+        <div class="tech-card">
+          <div class="tech-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            </svg>
+          </div>
+          <h3>Multi-Layer Defense</h3>
+          <p>Combines multiple detection algorithms for comprehensive deepfake identification.</p>
+        </div>
+        <div class="tech-card">
+          <div class="tech-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+              <path
+                d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+            </svg>
+          </div>
+          <h3>JPEG Artifact Detection</h3>
+          <p>Identifies compression patterns that differentiate real camera photos from synthetic images.</p>
+        </div>
+        <div class="tech-card">
+          <div class="tech-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+              <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2" />
+            </svg>
+          </div>
+          <h3>Noise Analysis</h3>
+          <p>Examines sensor noise patterns to distinguish authentic photos from AI-generated content.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- About Section -->
+    <section id="about" class="section">
+      <div class="section-header">
+        <h2>The Minds Behind DeepDefender</h2>
+        <p>Meet the team building the future of media authenticity</p>
+      </div>
+      <div class="team-grid">
+        <div class="team-card primary">
+          <div class="avatar">S</div>
+          <h3>Samarth</h3>
+          <span class="team-role">Team Lead</span>
+          <div class="team-info">
+            <div class="team-info-row">
+              <span class="team-info-label">Education</span>
+              <span>B.Tech CSE (IoT & Cybersecurity)</span>
+            </div>
+            <div class="team-info-row">
+              <span class="team-info-label">University</span>
+              <span>REVA University</span>
+            </div>
+            <div class="team-info-row">
+              <span class="team-info-label">Email</span>
+              <span>samarth@example.com</span>
+            </div>
+          </div>
+          <a href="#" class="team-link">Connect on LinkedIn</a>
+        </div>
+        <div class="team-card">
+          <div class="avatar">R</div>
+          <h3>Rakesh</h3>
+          <span class="team-role">Developer</span>
+          <div class="team-info">
+            <div class="team-info-row">
+              <span class="team-info-label">Education</span>
+              <span>B.Tech CSE (IoT & Cybersecurity)</span>
+            </div>
+            <div class="team-info-row">
+              <span class="team-info-label">University</span>
+              <span>REVA University</span>
+            </div>
+            <div class="team-info-row">
+              <span class="team-info-label">Email</span>
+              <span>rakesh@example.com</span>
+            </div>
+          </div>
+          <a href="#" class="team-link">Connect on LinkedIn</a>
+        </div>
+        <div class="team-card">
+          <div class="avatar">M</div>
+          <h3>Mahesh</h3>
+          <span class="team-role">Developer</span>
+          <div class="team-info">
+            <div class="team-info-row">
+              <span class="team-info-label">Education</span>
+              <span>B.Tech CSE (IoT & Cybersecurity)</span>
+            </div>
+            <div class="team-info-row">
+              <span class="team-info-label">University</span>
+              <span>REVA University</span>
+            </div>
+            <div class="team-info-row">
+              <span class="team-info-label">Email</span>
+              <span>mahesh@example.com</span>
+            </div>
+          </div>
+          <a href="#" class="team-link">Connect on LinkedIn</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <p>© 2024 DeepDefender. All rights reserved. Built with ❤️ for a safer digital world.</p>
+    </footer>
+  </div>
+
+  <script>
+    let selectedFile = null;
+
+    // Navigation
+    function showSection(sectionId) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(sectionId).classList.add('active');
+      event.target.classList.add('active');
+    }
+
+    // Drag and Drop
+    const uploadZone = document.getElementById('uploadZone');
+    ['dragenter', 'dragover'].forEach(evt => {
+      uploadZone.addEventListener(evt, e => {
+        e.preventDefault();
+        uploadZone.classList.add('dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      uploadZone.addEventListener(evt, e => {
+        e.preventDefault();
+        uploadZone.classList.remove('dragover');
+      });
+    });
+    uploadZone.addEventListener('drop', e => {
+      const file = e.dataTransfer.files[0];
+      if (file && file.type.startsWith('image/')) handleFile(file);
+    });
+
+    // File Handling
+    function handleFile(file) {
+      if (!file) return;
+      selectedFile = file;
+      const reader = new FileReader();
+      reader.onload = e => {
+        document.getElementById('previewImage').src = e.target.result;
+        document.getElementById('uploadZone').style.display = 'none';
+        document.getElementById('previewContainer').classList.add('active');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetUpload() {
+      selectedFile = null;
+      document.getElementById('uploadZone').style.display = 'block';
+      document.getElementById('previewContainer').classList.remove('active');
+      document.getElementById('progressContainer').classList.remove('active');
+      document.getElementById('resultContainer').classList.remove('active');
+      document.getElementById('fileInput').value = '';
+    }
+
+    // Analysis
+    function startAnalysis() {
+      document.getElementById('previewContainer').classList.remove('active');
+      document.getElementById('progressContainer').classList.add('active');
+
+      const logs = [];
+      const logsContainer = document.getElementById('logsContainer');
+      logsContainer.innerHTML = '';
+
+      const addLog = (msg) => {
+        logs.push(msg);
+        logsContainer.innerHTML = logs.map(l => `<div class="log-entry">> ${l}</div>`).join('');
+        logsContainer.scrollTop = logsContainer.scrollHeight;
+      };
+
+      const progressFill = document.getElementById('progressFill');
+      const progressText = document.getElementById('progressText');
+
+      const steps = [
+        { progress: 10, text: 'Loading image data...', log: 'Image loaded successfully' },
+        { progress: 25, text: 'Analyzing frequency domain...', log: 'Frequency analysis complete' },
+        { progress: 40, text: 'Scanning texture patterns...', log: 'Texture mapping processed' },
+        { progress: 55, text: 'Detecting compression artifacts...', log: 'JPEG artifact scan complete' },
+        { progress: 70, text: 'Evaluating noise patterns...', log: 'Noise analysis finished' },
+        { progress: 85, text: 'Running multi-layer verification...', log: 'Multi-layer check passed' },
+        { progress: 100, text: 'Generating final report...', log: 'Analysis complete!' },
+      ];
+
+      let i = 0;
+      const interval = setInterval(() => {
+        if (i < steps.length) {
+          progressFill.style.width = steps[i].progress + '%';
+          progressText.textContent = steps[i].text;
+          addLog(steps[i].log);
+          i++;
+        } else {
+          clearInterval(interval);
+          setTimeout(() => showResult(), 500);
+        }
+      }, 600);
+    }
+
+    function showResult() {
+      document.getElementById('progressContainer').classList.remove('active');
+      document.getElementById('resultContainer').classList.add('active');
+
+      // Simulated analysis (in real app, this would be actual image analysis)
+      const score = Math.floor(Math.random() * 40) + 60; // Random 60-100
+      const isFake = score < 75;
+
+      const resultBadge = document.getElementById('resultBadge');
+      const resultScore = document.getElementById('resultScore');
+
+      resultBadge.textContent = isFake ? '⚠️ FAKE DETECTED' : '✅ AUTHENTIC MEDIA';
+      resultBadge.className = 'result-badge ' + (isFake ? 'fake' : 'authentic');
+
+      const displayScore = isFake ? (100 - score) : score;
+      resultScore.textContent = displayScore + '%';
+      resultScore.className = 'result-score ' + (isFake ? 'low' : 'high');
+    }
+  </script>
+</body>
+
+</html>

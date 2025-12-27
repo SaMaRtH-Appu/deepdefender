@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DEEP Defender - AI Forensics</title>
+
+    <!-- TAILWIND CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- REACT & REACT DOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+
+    <!-- BABEL (For JSX) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- LUCIDE ICONS (UMD) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        @keyframes scan {
+            0% {
+                top: 0%;
+                opacity: 0;
+            }
+
+            50% {
+                opacity: 1;
+            }
+
+            100% {
+                top: 100%;
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-black text-white">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // --- LUCIDE ICONS MAPPING ---
+        const Icons = {
+            Shield: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>,
+            ShieldAlert: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>,
+            ShieldCheck: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><path d="m9 12 2 2 4-4" /></svg>,
+            Scan: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" /><path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" /></svg>,
+            Upload: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>,
+            RefreshCcw: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M3 2v6h6" /><path d="M21 12A9 9 0 0 0 6 5.3L3 8" /><path d="M21 22v-6h-6" /><path d="M3 12a9 9 0 0 0 15 6.7l3-2.7" /></svg>,
+            Activity: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg>,
+            Terminal: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" /></svg>,
+            Zap: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" /></svg>,
+            Share2: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><line x1="8.59" y1="13.51" x2="15.42" y2="17.49" /><line x1="15.41" y1="6.51" x2="8.59" y2="10.49" /></svg>,
+            Users: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>,
+        };
+
+        function NavButton({ label, active, onClick, icon, theme }) {
+            return (
+                <button
+                    onClick={onClick}
+                    className={`
+                    px-3 py-1.5 sm:px-4 sm:py-2 rounded-full 
+                    text-[10px] sm:text-sm font-medium transition-all duration-300 
+                    flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 text-center 
+                    ${active
+                            ? 'bg-white/10 text-white shadow-lg border border-white/10'
+                            : 'text-gray-400 hover:text-white hover:bg-white/5'
+                        }
+                `}
+                    style={active ? { color: theme.accentHex, borderColor: theme.accentHex } : {}}
+                >
+                    {icon}
+                    <span>{label}</span>
+                </button>
+            );
+        }
+
+        const { useState, useEffect, useRef } = React;
+
+        // --- ANALYSIS ENGINE (BIO-METRIC SENSOR V6 - WORKING) ---
+        const performMultiLayerAnalysis = async (imageFile) => {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.src = URL.createObjectURL(imageFile);
+                img.onload = () => {
+                    setTimeout(() => {
+                        try {
+                            const canvas = document.createElement('canvas');
+                            const ctx = canvas.getContext('2d');
+                            const width = 512;
+                            const scaleFactor = width / img.width;
+                            const height = img.height * scaleFactor;
+
+                            canvas.width = width;
+                            canvas.height = height;
+                            ctx.drawImage(img, 0, 0, width, height);
+
+                            const imageData = ctx.getImageData(0, 0, width, height);
+                            const data = imageData.data;
+
+                            // 1. ADVANCED BLOCK ANALYSIS (8x8)
+                            let perfectZeroBlocks = 0;
+                            let nearZeroBlocks = 0;
+                            let sensorNoiseBlocks = 0;
+                            let highEdgeBlocks = 0;
+                            let totalSensorEnergy = 0;
+                            let totalBlocks = 0;
+                            let shadowNoiseSum = 0, shadowSamples = 0;
+                            let lightNoiseSum = 0, lightSamples = 0;
+
+                            for (let y = 0; y < height; y += 8) {
+                                for (let x = 0; x < width; x += 8) {
+                                    let min = 255, max = 0, sumVar = 0, pCount = 0, blockBright = 0;
+                                    for (let by = 0; by < 8; by++) {
+                                        for (let bx = 0; bx < 8; bx++) {
+                                            const idx = ((y + by) * width + (x + bx)) * 4;
+                                            if (idx >= data.length) continue;
+                                            const val = (data[idx] + data[idx + 1] + data[idx + 2]) / 3;
+                                            if (val < min) min = val;
+                                            if (val > max) max = val;
+                                            blockBright += val;
+                                            if (bx > 0) {
+                                                const pIdx = idx - 4;
+                                                const pVal = (data[pIdx] + data[pIdx + 1] + data[pIdx + 2]) / 3;
+                                                sumVar += Math.abs(val - pVal);
+                                            }
+                                            pCount++;
+                                        }
+                                    }
+                                    const range = max - min;
+                                    const avgNoise = sumVar / pCount;
+                                    const avgBright = blockBright / pCount;
+                                    totalBlocks++;
+                                    if (avgBright < 50) { shadowNoiseSum += avgNoise; shadowSamples++; }
+                                    if (avgBright > 200) { lightNoiseSum += avgNoise; lightSamples++; }
+                                    if (range <= 2 && avgNoise < 0.5) perfectZeroBlocks++;
+                                    else if (range < 15 && avgNoise < 1.5) nearZeroBlocks++;
+                                    else if (range > 60) highEdgeBlocks++;
+                                    else if (range < 50 && avgNoise > 2.0) {
+                                        sensorNoiseBlocks++;
+                                        totalSensorEnergy += avgNoise;
+                                    }
+                                }
+                            }
+
+                            // 2. GLOBAL METRICS
+                            const zeroRatio = perfectZeroBlocks / totalBlocks;
+                            const smoothRatio = nearZeroBlocks / totalBlocks;
+                            const edgeRatio = highEdgeBlocks / totalBlocks;
+                            const avgSensorNoise = sensorNoiseBlocks > 0 ? (totalSensorEnergy / sensorNoiseBlocks) : 0;
+                            const physShadowNoise = shadowSamples > 0 ? shadowNoiseSum / shadowSamples : 0.1;
+                            const physLightNoise = lightSamples > 0 ? lightNoiseSum / lightSamples : 0.1;
+                            const physicsDecay = physShadowNoise / (physLightNoise + 0.01);
+                            const edgeToNoise = edgeRatio / (avgSensorNoise + 0.01);
+
+                            // 3. COLOR PALETTE
+                            let uniqueColors = new Set();
+                            let samples = 0;
+                            for (let i = 0; i < data.length; i += 64) {
+                                const rgb = `${data[i]},${data[i + 1]},${data[i + 2]}`;
+                                uniqueColors.add(rgb);
+                                samples++;
+                            }
+                            const colorRichness = uniqueColors.size / samples;
+
+                            // DECISION MATRIX V6
+                            let fakeEvidence = 0, realEvidence = 0, reasons = [];
+
+                            if (zeroRatio > 0.15) {
+                                fakeEvidence += 60;
+                                reasons.push("Digital 'Silence' (Vector/Solid blocks).");
+                            }
+                            if (edgeToNoise > 0.5 && avgSensorNoise < 2.0) {
+                                fakeEvidence += 50;
+                                reasons.push("Artificial Edges without Sensor Noise (Drawing).");
+                            }
+                            if (smoothRatio > 0.6 && colorRichness < 0.4) {
+                                fakeEvidence += 40;
+                                reasons.push("Synthetic smoothness (Low Color Depth).");
+                            }
+                            if (colorRichness > 0.45 && avgSensorNoise > 2.5) {  // BALANCED for selfies
+                                realEvidence += 45;
+                                reasons.push("Natural Photo (Camera).");
+                            }
+                            if (physicsDecay > 1.2 && avgSensorNoise > 2.0) {
+                                realEvidence += 30;
+                                reasons.push("Natural Photon Decoupling.");
+                            }
+                            if (avgSensorNoise > 8.0) {
+                                realEvidence += 30;
+                                reasons.push("Raw Sensor Granularity.");
+                            }
+
+                            let score = 50 + fakeEvidence - realEvidence;
+
+                            // Drawing override - LOW color = FAKE
+                            if (colorRichness < 0.38) {  // Slightly raised to 0.38
+                                score = Math.max(score, 85);
+                                if (!reasons.some(r => r.includes("Digital Art"))) reasons.push("Limited color palette (Digital Art).");
+                            }
+                            // Selfie override - GOOD color + noise = REAL
+                            if (colorRichness > 0.50 && avgSensorNoise > 2.8) {  // Balanced thresholds
+                                score = Math.min(score, 40);
+                                reasons = reasons.filter(r => !r.includes("smoothness") && !r.includes("Silence"));
+                            }
+
+                            score = Math.max(0, Math.min(100, score));
+                            const isDeepfake = score > 50;
+                            const displayConfidence = isDeepfake ? score : (100 - score);
+                            if (reasons.length === 0) reasons.push("Ambiguous forensic signature");
+
+                            resolve({
+                                isDeepfake,
+                                confidence: Math.round(displayConfidence),
+                                method: 'Bio-Metric V6',
+                                reasons: reasons.slice(0, 3)
+                            });
+                        } catch (e) {
+                            console.error(e);
+                            resolve({ isDeepfake: true, confidence: 100, method: "Error", reasons: ["Analysis Error"] });
+                        }
+                    }, 500);
+                };
+                img.onerror = () => resolve({ isDeepfake: false, confidence: 0, method: "Error", reasons: ["Invalid"] });
+            });
+        };
+
+        // APP COMPONENT (continues...)
